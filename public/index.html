@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fechamento de Obras · CENEGED</title>
+<link rel="icon" href="logo.png">
+<style>
+  :root { --font-anthropic-sans: system-ui; --cds-dur-slow: .2s; --cds-ease-out: ease-out; }
+  html, body { margin: 0; background: #F2F5FA; }
+  html.fo-escuro-raiz, html.fo-escuro-raiz body { background: #0B1322; }
+  .fo { min-height: 100vh; box-sizing: border-box; }
+  .dash-skeleton { color: transparent !important; border-radius: 6px; background: linear-gradient(90deg, rgba(127,140,160,.12), rgba(127,140,160,.24), rgba(127,140,160,.12)); background-size: 200% 100%; animation: fo-brilho 1.2s linear infinite; }
+  @keyframes fo-brilho { to { background-position: -200% 0; } }
+
+  /* Relatório no estilo BI com a identidade da Ceneged.
+     Paleta tirada da logo: azul #034EA1, vermelho #EC1C24, vermelho escuro #B9131A, vinho #951A1D, marinho #132958, azul claro #78AFDE. */
+  .fo {
+    --ce-azul: #034EA1; --ce-vermelho: #EC1C24; --ce-vermelho-esc: #B9131A; --ce-marinho: #132958; --ce-azul-claro: #78AFDE;
+    --fo-fundo: #EEF1F6; --fo-tile: #FFFFFF; --fo-borda: #DCE2EA; --fo-texto: #1B2433; --fo-suave: #5B6577; --fo-cabeca: #F3F5F9;
+    container-type: inline-size;
+    color-scheme: light;
+    background: var(--fo-fundo); color: var(--fo-texto);
+    font-family: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, Roboto, sans-serif;
+    font-size: 14px; line-height: 1.4;
+    display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+
+  /* Cabeçalho */
+  .fo-top { background: var(--ce-azul); color: #fff; border-bottom: 4px solid var(--ce-vermelho); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .fo-logo { background: #fff; border-radius: 8px; padding: 6px 10px; display: flex; align-items: center; flex: none; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); }
+  .fo-logo img { height: 52px; width: auto; display: block; }
+  .fo-titulo { flex: 1 1 240px; min-width: 0; }
+  .fo-titulo h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; color: #fff; }
+  .fo-titulo p { margin: 3px 0 0; font-size: 13px; color: #CFE0F5; }
+  .fo-slicers { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
+  .fo-slicer { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: #CFE0F5; }
+  .fo-date, .fo-select, .fo-btn { font: inherit; font-size: 13px; color: var(--fo-texto); background-color: #fff; border: 1px solid #C9D3E1; border-radius: 4px; min-height: 32px; padding: 4px 8px; }
+  .fo-btn { cursor: pointer; font-weight: 600; color: var(--ce-azul); }
+  .fo-btn:hover { background-color: #EAF1FB; }
+  .fo-date:focus-visible, .fo-select:focus-visible, .fo-btn:focus-visible { outline: 2px solid var(--ce-vermelho); outline-offset: 1px; }
+
+  /* Faixa de status ao vivo */
+  .fo-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: #DCE8F7; }
+  .fo-status-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .fo-ponto { width: 8px; height: 8px; border-radius: 50%; background: #9AA8BE; flex: none; }
+  .fo-status[data-estado="ok"] .fo-ponto { background: #3DDC84; box-shadow: 0 0 0 3px rgba(61, 220, 132, .25); }
+  .fo-status[data-estado="lendo"] .fo-ponto { background: #FFD25C; }
+  .fo-status[data-estado="erro"] .fo-ponto { background: #FF6B70; }
+  .fo-status b { color: #fff; font-weight: 600; }
+  .fo-link-btn { font: inherit; font-size: 12px; color: #fff; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; padding: 1px 10px; cursor: pointer; }
+  .fo-link-btn:hover { background: rgba(255, 255, 255, .24); }
+
+  .fo-corpo { padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Cartões de indicador */
+  .fo-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+  .fo-kpi { container-type: inline-size; background: var(--fo-tile); border: 1px solid var(--fo-borda); border-top: 4px solid var(--kpi, var(--ce-azul)); border-radius: 6px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); min-width: 0; }
+  .fo-kpi-label { font-size: 12px; font-weight: 600; color: var(--fo-suave); }
+  .fo-kpi-valor { font-size: clamp(18px, 10.5cqi, 28px); font-weight: 600; color: var(--ce-marinho); line-height: 1.15; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fo-kpi-sub { font-size: 12px; color: var(--fo-suave); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .fo-kpi-par { display: flex; gap: 18px; }
+  .fo-k-azul { --kpi: var(--ce-azul); }
+  .fo-k-claro { --kpi: var(--ce-azul-claro); }
+  .fo-k-vermelho { --kpi: var(--ce-vermelho); }
+  .fo-k-marinho { --kpi: var(--ce-marinho); }
+
+  .fo-aviso { margin: 0; padding: 8px 12px; border-radius: 6px; font-size: 13px; background: #FDECEC; border: 1px solid #F6C2C4; color: #7A1015; }
+  .fo-aviso b { font-weight: 700; }
+  .fo-aviso-info { background: #EAF1FB; border-color: #C9DBF2; color: var(--ce-marinho); }
+
+  /* Grade de visuais */
+  .fo-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  @container (min-width: 900px) {
+    .fo-grade { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .fo-s7 { grid-column: span 7; }
+    .fo-s5 { grid-column: span 5; }
+    .fo-s12 { grid-column: span 12; }
+  }
+  .fo-tile { background: var(--fo-tile); border: 1px solid var(--fo-borda); border-radius: 6px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); min-width: 0; }
+  .fo-tile h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ce-marinho); }
+  .fo-tile-sub { margin: 2px 0 10px; font-size: 12px; color: var(--fo-suave); }
+  .fo-nota { margin: 8px 0 0; font-size: 12px; color: var(--fo-suave); }
+  .fo-nota b { color: var(--fo-texto); }
+
+  /* Gráficos */
+  .fo-chart { position: relative; min-height: 240px; }
+  .fo-chart svg { display: block; overflow: visible; }
+  .fo-grid line { stroke: #E6EAF0; }
+  .fo-eixo-x, .fo-eixo-y { fill: var(--fo-suave); font-size: 11px; font-family: inherit; font-variant-numeric: tabular-nums; }
+  .fo-eixo-x2 { opacity: .85; }
+  .fo-rotulo-barra { fill: var(--ce-marinho); font-size: 11px; font-weight: 600; font-family: inherit; font-variant-numeric: tabular-nums; }
+  .fo-tip { position: absolute; z-index: 3; pointer-events: none; background: #fff; border: 1px solid var(--fo-borda); box-shadow: 0 4px 14px rgba(16, 24, 40, .16); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--fo-texto); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .fo-tip-t { font-weight: 600; margin-bottom: 2px; color: var(--ce-marinho); }
+  .fo-tip-l { display: flex; align-items: center; gap: 6px; color: var(--fo-suave); }
+  .fo-tip-l i, .fo-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .fo-legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--fo-suave); margin-bottom: 6px; min-height: 1.2em; }
+  .fo-leg { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Cores por processo */
+  .fo-p-ab { --fo-cor: #034EA1; --fo-cor-claro: rgba(3, 78, 161, .16); }
+  .fo-p-sat { --fo-cor: #EC1C24; --fo-cor-claro: rgba(236, 28, 36, .14); }
+  .fo-p-cad { --fo-cor: #78AFDE; --fo-cor-claro: rgba(120, 175, 222, .32); }
+  .fo-p-outro { --fo-cor: #8A94A6; --fo-cor-claro: rgba(138, 148, 166, .2); }
+
+  /* Tabelas */
+  .fo-table-wrap { overflow-x: auto; }
+  .fo-scroll { max-height: 420px; overflow: auto; }
+  .fo-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--fo-texto); }
+  .fo-table th { text-align: left; font-weight: 600; font-size: 12px; color: var(--ce-marinho); background: var(--fo-cabeca); border-bottom: 2px solid var(--ce-azul); padding: 6px 8px; white-space: nowrap; }
+  .fo-scroll thead th { position: sticky; top: 0; z-index: 1; }
+  .fo-table td { padding: 6px 8px; border-bottom: 1px solid #EEF1F6; vertical-align: top; }
+  .fo-table tbody tr:nth-child(even) td { background-color: #FAFBFD; }
+  .fo-table tbody tr:hover td { background-color: #EEF4FB; }
+  .fo-table .fo-num { text-align: right; white-space: nowrap; }
+  .fo-table a { white-space: nowrap; color: var(--ce-azul); text-decoration: underline; text-decoration-color: #A9C4E8; text-underline-offset: 2px; }
+  .fo-table a:hover { text-decoration-color: currentColor; }
+  .fo-proc { white-space: nowrap; }
+  .fo-proc::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--fo-cor); margin-right: 6px; vertical-align: 1px; }
+  .fo-grupos td { border-bottom: none; }
+  .fo-grupos tr.fo-novo-dia td { border-top: 1px solid var(--fo-borda); }
+  .fo-clicavel { cursor: pointer; }
+  .fo-escolhido td, .fo-table tbody tr.fo-escolhido td { background-color: #EAF1FB; }
+  .fo-escolhido td:first-child { font-weight: 600; color: var(--ce-azul); }
+  .fo-destaque { font-weight: 600; color: var(--ce-azul); }
+  .fo-tag { white-space: nowrap; color: var(--fo-suave); font-weight: 600; }
+  .fo-tag-ok { color: #0F7B3E; }
+  .fo-vazio, .fo-erro { margin: 0; padding: 10px 0; color: var(--fo-suave); font-size: 12px; }
+  .fo-erro { color: var(--ce-vermelho-esc); }
+
+  /* Rodapé */
+  .fo-details + .fo-details { border-top: 1px solid var(--fo-borda); margin-top: 10px; padding-top: 10px; }
+  .fo-details summary { cursor: pointer; font-weight: 600; color: var(--ce-marinho); }
+  .fo-details[open] summary { margin-bottom: 8px; }
+  .fo-details ul { margin: 0; padding-left: 1.2em; font-size: 12px; color: var(--fo-suave); line-height: 1.55; }
+
+  /* ===== Acabamento visual ===== */
+  .fo { --fo-fundo: #F2F5FA; --fo-borda: #E3E8F0; }
+  .fo-top { background: linear-gradient(120deg, #132958 0%, #034EA1 62%, #1F6FC8 100%); border-bottom: 0; box-shadow: inset 0 -4px 0 var(--ce-vermelho); }
+  .fo-titulo h1 { letter-spacing: -.01em; }
+  .fo-logo { border-radius: 12px; padding: 6px 12px; }
+  .fo-date, .fo-select, .fo-btn { border-radius: 8px; border-color: transparent; box-shadow: 0 1px 2px rgba(0, 0, 0, .15); }
+  .fo-corpo { padding: 0 20px; }
+  .fo-kpi, .fo-tile { border-radius: 12px; border-color: var(--fo-borda); box-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 4px 16px rgba(16, 24, 40, .06); }
+  .fo-kpi { border-top: 0; position: relative; overflow: hidden; }
+  .fo-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--kpi, var(--ce-azul)); }
+  .fo-kpi-valor { color: var(--ce-marinho); font-weight: 700; }
+  .fo-tile h2 { font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .fo-tile h2::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--ce-vermelho); flex: none; }
+  .fo-aviso { border-radius: 10px; }
+  .fo-table th { border-bottom-width: 2px; background: #F5F8FC; }
+  .fo-table td { border-bottom-color: #EEF2F7; }
+
+  /* ===== Tela única no estilo Power BI ===== */
+  .fo { gap: 10px; padding-bottom: 10px; }
+  .fo-top { padding: 10px 20px 12px; }
+  .fo-logo img { height: 44px; }
+  .fo-titulo h1 { font-size: 21px; }
+  .fo-corpo { gap: 10px; }
+  .fo-kpi { padding: 10px 14px 10px 18px; }
+  .fo-kpi-valor { margin-top: 2px; font-size: clamp(18px, 9.5cqi, 26px); }
+  .fo-kpi-sub { margin-top: 2px; }
+  .fo-aviso { padding: 5px 12px; font-size: 12px; }
+  .fo-grade.fo-bi { gap: 10px; }
+  .fo-tile { padding: 12px 16px; }
+  .fo-tile h2 { font-size: 14px; }
+  .fo-tile-sub { margin: 1px 0 6px; font-size: 11.5px; }
+  .fo-legenda { margin-bottom: 2px; }
+  .fo-chart { min-height: 0; }
+  .fo-h1 { height: 245px; }
+  .fo-h2 { height: 230px; max-height: 230px; }
+  .fo-scroll.fo-h2 { overflow: auto; }
+  .fo-table { font-size: 12px; }
+  .fo-table td, .fo-table th { padding: 4px 6px; }
+  .fo-an-nome { fill: var(--ce-marinho); font-size: 14px; font-weight: 800; font-family: inherit; }
+  .fo-nota-inline b { color: var(--fo-texto); }
+  .fo-an-proc { fill: #1B2433; font-size: 13px; font-weight: 700; font-family: inherit; }
+  #grafico-analistas .fo-rotulo-barra { fill: #132958; font-size: 13px; font-weight: 800; }
+  .fo-rotulo-ini { fill: #3A4556; font-size: 13px; font-weight: 700; font-family: inherit; font-variant-numeric: tabular-nums; }
+  .fo-sep { stroke: #7A8699; stroke-width: 1.5; }
+  @container (min-width: 900px) {
+    .fo-s3 { grid-column: span 3; }
+    .fo-s4 { grid-column: span 4; }
+  }
+  @container (max-width: 899px) { .fo-h1, .fo-h2 { height: 240px; max-height: none; } }
+
+  /* ===== Tema: cores dos gráficos (claro) ===== */
+  .fo {
+    --fo-ab-1: #034EA1; --fo-ab-2: #132958; --fo-ab-3: #5C8FD1; --fo-ab-4: #A9C4E8;
+    --fo-sat-1: #EC1C24; --fo-sat-2: #951A1D; --fo-sat-3: #F4979B; --fo-sat-4: #C94E53;
+    --fo-cad-1: #78AFDE; --fo-cad-2: #8A94A6; --fo-cad-3: #B5D3EF; --fo-cad-4: #5B6577;
+    --fo-ab-ini: #A9C4E8; --fo-sat-ini: #F7B3B6; --fo-cad-ini: #CFE3F5; --fo-ini-leg: #C3CAD5;
+    --fo-ab-txt: #034EA1; --fo-sat-txt: #C8151C; --fo-cad-txt: #2F6FB5;
+    --fo-apagada: #A9C4E8;
+    transition: background-color .2s, color .2s;
+  }
+  .fo-btn-tema { white-space: nowrap; }
+
+  /* ===== Modo escuro ===== */
+  .fo.fo-escuro {
+    color-scheme: dark;
+    --ce-azul: #3D8BE0; --ce-marinho: #E3ECF8; --ce-azul-claro: #78AFDE;
+    --fo-fundo: #0B1322; --fo-tile: #142036; --fo-borda: #26364F; --fo-texto: #E6ECF5; --fo-suave: #9DABC1; --fo-cabeca: #1A2942;
+    --fo-ab-1: #3D8BE0; --fo-ab-2: #1F5FAF; --fo-ab-3: #8FBFF0; --fo-ab-4: #C6DCF5;
+    --fo-sat-1: #EC1C24; --fo-sat-2: #B52A31; --fo-sat-3: #F4979B; --fo-sat-4: #D9666B;
+    --fo-cad-1: #78AFDE; --fo-cad-2: #8A94A6; --fo-cad-3: #B5D3EF; --fo-cad-4: #A3AEC0;
+    --fo-ab-ini: #24466F; --fo-sat-ini: #642830; --fo-cad-ini: #2E4D6C; --fo-ini-leg: #4A5870;
+    --fo-ab-txt: #8FBFF0; --fo-sat-txt: #FF7B81; --fo-cad-txt: #9CC8EE;
+    --fo-apagada: #2B4466;
+  }
+  .fo-escuro .fo-top { background: linear-gradient(120deg, #07101F 0%, #0F2B55 60%, #034EA1 100%); }
+  .fo-escuro .fo-kpi, .fo-escuro .fo-tile { box-shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 16px rgba(0, 0, 0, .35); }
+  .fo-escuro .fo-k-marinho { --kpi: #5E86C4; }
+  .fo-escuro .fo-date, .fo-escuro .fo-select, .fo-escuro .fo-btn { background-color: #1A2942; color: var(--fo-texto); border-color: #33476A; }
+  .fo-escuro .fo-btn { color: #A9CDF5; }
+  .fo-escuro .fo-btn:hover { background-color: #24375A; }
+  .fo-escuro .fo-aviso { background: #3A1419; border-color: #6B2229; color: #FFC9CC; }
+  .fo-escuro .fo-aviso-info { background: #14284A; border-color: #2A4A7A; color: #CFE0F5; }
+  .fo-escuro .fo-grid line { stroke: #24324A; }
+  .fo-escuro .fo-tip { background: #1A2942; border-color: #33476A; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+  .fo-escuro .fo-table th { background: #1A2942; }
+  .fo-escuro .fo-table td { border-bottom-color: #22304A; }
+  .fo-escuro .fo-table tbody tr:nth-child(even) td { background-color: #17243B; }
+  .fo-escuro .fo-table tbody tr:hover td { background-color: #1F3150; }
+  .fo-escuro .fo-escolhido td, .fo-escuro .fo-table tbody tr.fo-escolhido td { background-color: #1D3760; }
+  .fo-escuro .fo-escolhido td:first-child, .fo-escuro .fo-destaque, .fo-escuro .fo-table a { color: #8FBFF0; }
+  .fo-escuro .fo-table a { text-decoration-color: #3F6496; }
+  .fo-escuro .fo-tag-ok { color: #5BD08A; }
+  .fo-escuro .fo-erro { color: #FF8F94; }
+  .fo-escuro .fo-an-proc { fill: var(--fo-texto); }
+  .fo-escuro #grafico-analistas .fo-rotulo-barra { fill: #F1F5FB; }
+  .fo-escuro .fo-rotulo-ini { fill: #B4C0D3; }
+  .fo-escuro .fo-sep { stroke: #4C5D7A; }
+
+  @media (prefers-reduced-motion: no-preference) { .fo-tip { transition: opacity var(--cds-dur-slow) var(--cds-ease-out); } }
+  @media print { .fo-scroll { max-height: none; overflow: visible; } .fo-btn, .fo-link-btn { display: none; } }
+</style>
+</head>
+<body>
+<div class="fo">
+  <header class="fo-top" id="topo">
+    <div class="fo-logo"><img src="logo.png" alt="Ceneged — energia positiva"></div>
+    <div class="fo-titulo">
+      <h1>Fechamento de Obras</h1>
+      <p>Produção e envios · As Built, Satélite, Cadastro e Envio · dados ao vivo da planilha</p>
+      <div class="fo-status" id="fo-status" data-estado="lendo" role="status" aria-live="polite">
+        <span class="fo-status-item"><span class="fo-ponto"></span><span id="fo-status-texto">Lendo a planilha…</span></span>
+        <span class="fo-status-item" id="fo-editado" hidden>Última alteração na planilha: <b id="fo-editado-quando">—</b></span>
+        <button type="button" class="fo-link-btn" id="fo-atualizar" title="Ler a planilha de novo agora">↻ Atualizar agora</button>
+      </div>
+    </div>
+    <div class="fo-slicers" id="filtros">
+      <label class="fo-slicer">Dia
+        <input type="date" class="fo-date" id="f-dia" min="2024-01-01" max="2035-12-31" aria-label="Dia">
+      </label>
+      <button type="button" class="fo-btn" id="f-hoje">Hoje</button>
+      <label class="fo-slicer">Mês
+        <select class="fo-select" id="f-mes" aria-label="Mês">
+          <option value="todos">Todos os meses</option>
+          <option value="01">Janeiro</option>
+          <option value="02">Fevereiro</option>
+          <option value="03">Março</option>
+          <option value="04">Abril</option>
+          <option value="05">Maio</option>
+          <option value="06">Junho</option>
+          <option value="07">Julho</option>
+          <option value="08">Agosto</option>
+          <option value="09">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+      </label>
+      <label class="fo-slicer">Ano
+        <select class="fo-select" id="f-ano" data-draw="ano-opcoes" aria-label="Ano"></select>
+      </label>
+      <button type="button" class="fo-btn fo-btn-tema" id="f-tema" aria-pressed="false" title="Alternar entre modo claro e escuro">☾ Modo escuro</button>
+    </div>
+  </header>
+
+  <div class="fo-corpo">
+    <section class="fo-kpis" id="envios" aria-label="Indicadores">
+      <div class="fo-kpi fo-k-azul">
+        <div class="fo-kpi-label">Obras enviadas — <span data-draw="prod-rotulo">—</span></div>
+        <div class="fo-kpi-valor dash-skeleton" data-draw="k-enviadas">—</div>
+        <div class="fo-kpi-sub">pela Data do Envio</div>
+      </div>
+      <div class="fo-kpi fo-k-azul">
+        <div class="fo-kpi-label">Valor enviado — <span data-draw="prod-rotulo">—</span></div>
+        <div class="fo-kpi-valor dash-skeleton" data-draw="k-valor">—</div>
+        <div class="fo-kpi-sub">soma do Valor Total das enviadas</div>
+      </div>
+      <div class="fo-kpi fo-k-claro">
+        <div class="fo-kpi-label">Total enviado desde o início</div>
+        <div class="fo-kpi-valor dash-skeleton" data-draw="k-tot-n">—</div>
+        <div class="fo-kpi-sub"><span data-draw="k-tot-valor" class="dash-skeleton">—</span> em Valor Total</div>
+      </div>
+      <div class="fo-kpi fo-k-vermelho">
+        <div class="fo-kpi-label">Aguardando envio</div>
+        <div class="fo-kpi-valor dash-skeleton" data-draw="k-aguardando">—</div>
+        <div class="fo-kpi-sub"><span data-draw="k-valor-aguardando" class="dash-skeleton">—</span> em Valor Total</div>
+      </div>
+      <div class="fo-kpi fo-k-marinho">
+        <div class="fo-kpi-label">Movimento — <span data-draw="dia-rotulo">—</span></div>
+        <div class="fo-kpi-par">
+          <div>
+            <div class="fo-kpi-valor dash-skeleton" data-draw="r-ini">—</div>
+            <div class="fo-kpi-sub">inícios</div>
+          </div>
+          <div>
+            <div class="fo-kpi-valor dash-skeleton" data-draw="r-fim">—</div>
+            <div class="fo-kpi-sub">términos</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="fo-aviso" id="nota-sem-valor" hidden>⚠ <b data-draw="n-sem-valor">—</b> obras enviadas estão com Valor Total R$ 0,00 na planilha (Linha Viva e Linha Morta em branco), então o valor enviado fica menor que o real.</p>
+    <p class="fo-aviso fo-aviso-info" id="nota-ag-sem-valor" hidden><b data-draw="n-ag-sem-valor">—</b> obras aguardando envio ainda não têm Valor Total preenchido.</p>
+
+    <div class="fo-grade fo-bi">
+      <section class="fo-tile fo-s5" id="analistas">
+        <h2>Produção por analista — <span data-draw="dia-rotulo">—</span></h2>
+        <p class="fo-tile-sub">Em cada processo: barra cheia = obras finalizadas · barra clara = obras iniciadas</p>
+        <div class="fo-legenda"><span class="fo-leg"><i style="background:var(--fo-ab-1)"></i>As Built</span><span class="fo-leg"><i style="background:var(--fo-sat-1)"></i>Satélite</span><span class="fo-leg"><i style="background:var(--fo-cad-1)"></i>Cadastro</span><span class="fo-leg"><i style="background:var(--fo-ini-leg)"></i>tom claro = iniciou</span></div>
+        <div class="fo-chart fo-h1 dash-skeleton" id="grafico-analistas" data-draw="chart-analistas"></div>
+      </section>
+
+      <section class="fo-tile fo-s7" id="por-dia">
+        <h2>Produção por <span data-draw="granularidade">—</span> — <span data-draw="per-rotulo">—</span></h2>
+        <p class="fo-tile-sub">Obras finalizadas por analista · clique numa barra para filtrar aquele dia (ou mês)</p>
+        <div class="fo-legenda" data-draw="legenda-por-dia"></div>
+        <div class="fo-chart fo-h1 dash-skeleton" id="grafico-por-dia" data-draw="chart-por-dia"></div>
+      </section>
+
+      <section class="fo-tile fo-s4" id="tile-envios-mes">
+        <h2>Valor enviado por mês — <span data-draw="ano-rotulo">—</span></h2>
+        <p class="fo-tile-sub">Pela Data do Envio · clique num mês para filtrar <span class="fo-nota-inline" id="nota-sem-data" hidden>· <b data-draw="n-sem-data">—</b> sem data ficam fora</span></p>
+        <div class="fo-chart fo-h2 dash-skeleton" id="grafico-envios-mes" data-draw="chart-envios-mes"></div>
+      </section>
+
+      <section class="fo-tile fo-s5" id="dia">
+        <h2>Obras — <span data-draw="dia-rotulo">—</span></h2>
+        <p class="fo-tile-sub">Obras iniciadas ou finalizadas · clique no SAP para abrir a linha na planilha</p>
+        <p class="fo-vazio" id="dia-vazio" hidden>Nenhuma obra iniciada ou finalizada nesse período.</p>
+        <div class="fo-table-wrap fo-scroll fo-h2" id="tabela-dia-caixa">
+          <table class="fo-table">
+            <thead>
+              <tr><th>Processo</th><th>Analista</th><th>SAP</th><th>Nota</th><th>Início</th><th>Término</th><th>No dia</th></tr>
+            </thead>
+            <tbody data-draw="dia-tabela"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="fo-tile fo-s3" id="tile-tabela-por-dia">
+        <h2>Inícios e términos por dia</h2>
+        <p class="fo-tile-sub">Clique num dia para filtrar</p>
+        <p class="fo-vazio" id="por-dia-vazio" hidden>Nenhuma obra iniciada ou finalizada no período.</p>
+        <div class="fo-table-wrap fo-scroll fo-h2">
+          <table class="fo-table fo-grupos">
+            <thead>
+              <tr><th>Dia</th><th>Analista</th><th>Processo</th><th class="fo-num">Iniciadas</th><th class="fo-num">Finalizadas</th></tr>
+            </thead>
+            <tbody data-draw="pordia-tabela"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="fo-tile fo-s12" id="rodape">
+        <details class="fo-details" id="alertas">
+          <summary>Datas para corrigir na planilha (<span data-draw="alertas-n" class="dash-skeleton">—</span>)</summary>
+          <p class="fo-tile-sub">Células de data fora do formato dd/mm/aaaa ou com Término antes do Início. Clique na linha para abrir a planilha nela.</p>
+          <p class="fo-vazio" id="alertas-ok" hidden>Nenhuma data com problema.</p>
+          <div class="fo-table-wrap fo-scroll">
+            <table class="fo-table">
+              <thead>
+                <tr><th class="fo-num">Linha</th><th>SAP</th><th>Campo</th><th>Na planilha</th><th>O que o painel fez</th></tr>
+              </thead>
+              <tbody data-draw="alertas-tabela"></tbody>
+            </table>
+          </div>
+        </details>
+        <details class="fo-details" id="como-conta">
+          <summary>Como cada número é contado</summary>
+          <ul>
+            <li>O painel lê a aba BASE da planilha ao abrir e de novo a cada 1 minuto (e quando você volta para a aba do navegador). Quem editar a planilha vê a mudança aqui em até 1 minuto, sem recarregar.</li>
+            <li>Entram as linhas da aba BASE que têm SAP ou NOTA preenchido; as linhas vazias do fim da planilha ficam de fora.</li>
+            <li>Enviada é ENVIADA = SIM. O valor é a coluna VALOR TOTAL (Linha Viva + Linha Morta). Aguardando envio é qualquer obra com ENVIADA diferente de SIM.</li>
+            <li>As Built: analista em ANALISTA AS BUILT, início em INICIO ASBUILT e término na coluna AS BUILT.</li>
+            <li>Satélite e Cadastro: analista, INICIO e TERMINO de cada bloco. A obra conta como finalizada quando tem TERMINO ou a coluna SATÉLITE/CADASTRO está OK.</li>
+            <li>“Iniciou” e “Finalizou” usam exatamente a data de Início e de Término. Uma obra com início e término no mesmo dia conta nas duas.</li>
+            <li>Os filtros Dia, Mês e Ano valem para Obras enviadas, Valor enviado, Movimento e os gráficos; o gráfico Valor enviado por mês segue o filtro Ano. Total enviado desde o início e Aguardando envio são sempre o total.</li>
+            <li>Datas sem ano (ex.: 26/11) contam como do ano atual. Datas ilegíveis ou com ano antes de 2025 ficam fora das contagens por dia e mês e aparecem em “Datas para corrigir”.</li>
+            <li>“Hoje” é a data do computador de quem abre o painel. Os filtros ficam no endereço da página, então dá para mandar o link já filtrado.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="js/runtime.js"></script>
+<script src="js/loader.js"></script>
+<script src="js/calcs.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/ao-vivo.js"></script>
+</body>
+</html>

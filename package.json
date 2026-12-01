@@ -1,0 +1,7 @@
+{
+  "name": "fechamento-de-obras",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel Fechamento de Obras (CENEGED) lendo a planilha do Google ao vivo",
+  "engines": { "node": ">=18" }
+}
